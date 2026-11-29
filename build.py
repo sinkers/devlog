@@ -13,6 +13,12 @@ Medium version laid out to be copied into Medium's editor in one go (Medium
 takes no new API integrations). It is noindex with its canonical pointing at
 the post, so it never competes with the original.
 
+A post with `substack` in channels gets /YYYY/MM/DD/<slug>/substack/ the same
+way: the whole article, for Substack's editor (Substack has no publishing API).
+Substack has no tables and no per-post canonical link, so tables become lists
+and the copy opens with an "Originally published" line linking the post.
+social/<post>/substack.md can set `subtitle` and add an opening above it.
+
 /articles/ is the index of everything: devlog posts, and articles published
 elsewhere (Medium and so on), each listed by a small elsewhere/<date>-<slug>.md
 holding only frontmatter: title, date, url, venue, project, summary, hero.
@@ -69,6 +75,21 @@ def figures(html_: str) -> str:
     return re.sub(r"<p>(<img [^>]+>)</p>", r"<figure>\1</figure>", html_)
 
 
+def tables_to_lists(html_: str) -> str:
+    """Substack's editor has no tables: each row becomes a bullet,
+    "<b>first cell</b>: the other cells", under the header's column names."""
+    def one(m):
+        rows = re.findall(r"<tr>(.*?)</tr>", m.group(0), re.S)
+        cells = [re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r, re.S) for r in rows]
+        if not cells:
+            return m.group(0)
+        head, body = cells[0], cells[1:]
+        lead = f"<p><em>{' / '.join(head)}</em></p>" if head else ""
+        items = "".join(f"<li><b>{c[0]}</b>: {'; '.join(c[1:])}</li>" for c in body if c)
+        return f"{lead}<ul>{items}</ul>"
+    return re.sub(r"<table>.*?</table>", one, html_, flags=re.S)
+
+
 def md(text: str) -> str:
     return figures(markdown.markdown(text, extensions=["fenced_code", "tables", "sane_lists"]))
 
@@ -93,6 +114,14 @@ def load_posts() -> list[dict]:
             mbody = mbody.replace("](../../images/", f"]({SITE}/images/")
             medium = {**mfm, "html": md(mbody),
                       "hero_url": mfm.get("hero", "").replace("../../images/", f"{SITE}/images/")}
+        substack = None
+        if "substack" in (fm.get("channels") or []):
+            sf = ROOT / "social" / f.stem / "substack.md"
+            sfm, sbody = frontmatter(sf.read_text(encoding="utf-8")) if sf.exists() else ({}, "")
+            sbody = sbody.replace("](../../images/", f"]({SITE}/images/")
+            full = body.replace(f"]({BASE}/images/", f"]({SITE}/images/")
+            substack = {**sfm, "opening": md(sbody) if sbody.strip() else "",
+                        "html": tables_to_lists(md(full))}
         posts.append({
             **fm,
             "date": datetime(int(y), int(mo), int(d), tzinfo=timezone.utc),
@@ -103,6 +132,7 @@ def load_posts() -> list[dict]:
             "html": md(body),
             "words": len(body.split()),
             "medium": medium,
+            "substack": substack,
         })
     return posts
 
@@ -282,6 +312,28 @@ Or use <a href="https://medium.com/p/import">Import a story</a> with
     return page(f"Medium copy: {p['title']}", body, desc=p.get("summary", ""), url=p["url"], noindex=True)
 
 
+def substack_page(p: dict) -> str:
+    s = p["substack"]
+    sub = s.get("subtitle") or p.get("summary", "")
+    body = f"""<div class="howto"><b>Substack copy.</b> Not for reading here: this is the whole of
+<a href="{BASE}/{p['path']}">the post</a>, laid out to paste into Substack.
+<ol>
+<li>New post. Title: <code>{e(p['title'])}</code></li>
+<li>Subtitle: <code>{e(sub)}</code></li>
+<li>Select from the picture below to the last line, copy, and paste into the body. Tables are
+already lists (Substack has none); check that the pictures and code blocks came across.</li>
+<li>Substack has no canonical link setting: keep the "Originally published" line.</li>
+<li>Settings → social preview: the hero is <code>{e(p['hero_url'])}</code></li>
+</ol></div>
+<article>
+<figure><img src="{e(p['hero_url'])}" alt="{e(p.get('hero_alt', ''))}" width="1200" height="630"></figure>
+<p><em>Originally published on <a href="{e(p['url'])}">my devlog</a>, with links to the code.</em></p>
+{s['opening']}
+{s['html']}
+</article>"""
+    return page(f"Substack copy: {p['title']}", body, desc=p.get("summary", ""), url=p["url"], noindex=True)
+
+
 def articles_page(everything: list[dict]) -> str:
     by_year: dict[int, list[dict]] = {}
     for a in everything:
@@ -351,6 +403,9 @@ def main() -> int:
         if p["medium"]:
             (d / "medium").mkdir()
             (d / "medium" / "index.html").write_text(medium_page(p), encoding="utf-8")
+        if p["substack"]:
+            (d / "substack").mkdir()
+            (d / "substack" / "index.html").write_text(substack_page(p), encoding="utf-8")
     (OUT / "index.html").write_text(index_page(posts), encoding="utf-8")
     (OUT / "articles").mkdir()
     (OUT / "articles" / "index.html").write_text(articles_page(everything), encoding="utf-8")
