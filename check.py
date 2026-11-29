@@ -14,6 +14,8 @@
   exists
 - `medium` in channels: social/<post>/medium.md exists with a subtitle, one
   to five tags (Medium's limit), the post's canonical and a hero
+- `substack` in channels: if social/<post>/substack.md exists, its subtitle
+  is at most 256 characters
 
 What this cannot check is what must not be said: private repo names and each
 project's `avoid` list live in the dashboard, and listing them here would
@@ -153,6 +155,11 @@ def check(post: Path, online: bool) -> list[str]:
                 errs.append("medium.md canonical differs from the post's")
             if not mfm.get("hero"):
                 errs.append("medium.md has no hero")
+    sf = ROOT / "social" / post.stem / "substack.md"
+    if "substack" in (fm.get("channels") or []) and sf.exists():
+        sfm, _ = frontmatter(sf.read_text(encoding="utf-8"))
+        if len(sfm.get("subtitle", "")) > 256:
+            errs.append("substack.md subtitle is over 256 characters")
     if online:
         for url in sorted(links):
             if not resolves(url):
