@@ -5,13 +5,14 @@ repos: [sinkers/sd-dc]
 canonical: https://sinkers.github.io/devlog/2026/12/03/site-placement-ontology/
 hero: ../images/2026-12-03-site-placement-ontology/hero.png
 hero_alt: "Plan of a synthetic 50 MW data centre yard: a rectangular hall with rows of power trains, transformers and generators along both long walls, dry cooler groups and pump plants on the short walls, and dimensioned arrows marking the worst pair for each clearance rule"
-channels: [devlog]
+channels: [devlog, medium]
 summary: "The site-placement tool in sd-dc now generates every cable and pipe link from an ontology of plant classes and relations, re-pairs plant for each layout it tests, and fails a layout where a relation doesn't hold. On a synthetic 50 MW GB300 yard of 124 items, a search took the LV feeder copper from 274.7 t to 85.1 t with all 14 rules passing."
 ---
 
 # Yard layouts that know what connects to what: 50 MW of GB300 plant from an ontology
 
-The site-placement tool in sd-dc places yard plant around a hall, tests the
+The [site-placement](https://github.com/sinkers/sd-dc/tree/082680d2e684f5a9f5861cb02666a8acdb3ff29f/site-placement)
+tool in sd-dc places yard plant around a hall, tests the
 layout against a rule list, and costs the cable and pipe it needs. Until
 this week the links came from a list typed into each layout file.
 Move the plant and the list still pointed at the old partners; add a
@@ -158,6 +159,3 @@ overstates the count.
 - Cooling pipe is costed but not checked for hydraulics: no pressure drop,
   pump head or pipe sizing against flow.
 - No crane rule is applied in this example, though the tool has one.
-- The site-placement code isn't pushed yet. It sits in my working copy of
-  [sd-dc](https://github.com/sinkers/sd-dc) and will land there with the
-  example.
