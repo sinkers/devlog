@@ -11,7 +11,7 @@ summary: "The site-placement tool in sd-dc now generates every cable and pipe li
 
 # Yard layouts that know what connects to what: 50 MW of GB300 plant from an ontology
 
-The [site-placement](https://github.com/sinkers/sd-dc/tree/main/site-placement)
+The [site-placement](https://github.com/sinkers/sd-dc/tree/082680d2e684f5a9f5861cb02666a8acdb3ff29f/site-placement)
 tool in sd-dc places yard plant around a hall, tests the
 layout against a rule list, and costs the cable and pipe it needs. Until
 this week the links came from a list typed into each layout file.

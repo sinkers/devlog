@@ -13,7 +13,7 @@ the hall and each other, dry coolers and chillers kept away from generator
 exhaust, delivery routes and service access kept clear. Every move changes
 how much cable and pipe the site needs.
 
-[site-placement](https://github.com/sinkers/sd-dc/tree/main/site-placement)
+[site-placement](https://github.com/sinkers/sd-dc/tree/082680d2e684f5a9f5861cb02666a8acdb3ff29f/site-placement)
 tests a layout against a rule list and costs the cable and pipe it needs.
 What connects to what is now written once, as an ontology: "transformer 1:1
 power train", "dry cooler N:1 pump plant". The engine pairs plant for every
