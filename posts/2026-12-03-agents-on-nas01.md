@@ -104,6 +104,10 @@ OctoPrint runs on the Pi with a USB webcam behind ustreamer. The `3dprint`
 session slices on nas01, then reaches the Pi through an ssh alias and drives
 OctoPrint's API from there, so the API key stays on the Pi.
 
+![The printer camera's view: the print head over the bed of an Elegoo printer, part-way through a rope tidy, with the workshop shelf behind](../images/2026-12-03-agents-on-nas01/printing.jpg)
+
+*Frame from ustreamer's `/snapshot` on the Pi, 13:01 on 3 December (Hobart), with `rope_tidy_v3-PLA.gcode` at 47% and 29 minutes left according to OctoPrint's job API.*
+
 ## One memory for every session
 
 Hindsight runs in Docker on nas01 on port 8888, bound to localhost and the
