@@ -4,9 +4,9 @@ project: home-lab
 repos: [teamaicoder/teamai-desktop]
 canonical: https://sinkers.github.io/devlog/2026/12/03/agents-on-nas01/
 hero: ../images/2026-12-03-agents-on-nas01/hero.png
-hero_alt: "Title card: nine Claude Code sessions in named tmux sessions on nas01, a 16-thread Xeon with 78 GiB of RAM; iOS builds on a Mac mini through a restricted eight-verb mac command; one Hindsight memory bank shared by every session"
+hero_alt: "Diagram of the setup on one Tailscale network: the MacBook and the Mac mini attach to nine named tmux sessions on nas01, which also runs Hindsight and k3s with CI runners; nas01 sends builds to the Mac mini through the eight-verb mac command, and drives the printer Pi, which runs OctoPrint, a camera and a USB server for serial boards and other devices"
 channels: [devlog, medium]
-summary: "Every Claude Code session I run now lives in a named tmux session on nas01, an old 16-thread Xeon with 78 GiB of RAM. A Mac mini does the iOS builds behind an eight-verb command, a Raspberry Pi runs the printer, and one Hindsight bank holds memory for all of them. How it fits together, what broke, and what goes into TeamAICoder."
+summary: "Every Claude Code session I run now lives in a named tmux session on nas01, an old 16-thread Xeon with 78 GiB of RAM. A Mac mini does the iOS builds behind an eight-verb command, a Raspberry Pi runs the printer, and one Hindsight bank holds memory for all of them. How it fits together, and what goes into TeamAICoder."
 ---
 
 # Nine agent sessions in tmux on one old server, iOS builds on a Mac mini
@@ -108,6 +108,32 @@ OctoPrint's API from there, so the API key stays on the Pi.
 
 *Frame from ustreamer's `/snapshot` on the Pi, 13:01 on 3 December (Hobart), with `rope_tidy_v3-PLA.gcode` at 47% and 29 minutes left according to OctoPrint's job API.*
 
+## The same Pi is a USB server
+
+![A Raspberry Pi 4 Model B in a printed tray, with Ethernet, two USB leads and USB-C power connected](../images/2026-12-03-agents-on-nas01/printer-pi.jpg)
+
+*The printer Pi, a 4 GB Pi 4 Model B, photographed on 3 December.*
+
+The printer Pi also shares the USB devices on its hub, which is what
+[usbnet](https://sinkers.github.io/devlog/2026/11/28/usbnet/) was written
+for. Two services split the work by device class, and at start-up a script,
+`usbip-autobind`, decides which one gets each device:
+
+```bash
+#   Stays local: hubs, cameras (UVC), USB serial devices (published over RFC2217 by usbnet-gw instead),
+#   and anything listed in /etc/usbnet/exclude.
+#   Force a serial device onto USB/IP instead: list its vid:pid in /etc/usbnet/usbip-force.
+```
+
+- **Serial boards** (ESP32, Uno) are published by `usbnet-gw` as
+  `rfc2217://` ports, because macOS has no USB/IP client. esptool and
+  arduino-cli on a Mac open them as network ports.
+- **Everything else** goes to `usbipd` over USB/IP, for Linux clients such
+  as nas01. On 3 December that was one Toshiba USB drive.
+- **Kept local**: the webcam, the printer's CH340 serial adapter, which
+  OctoPrint holds as `/dev/printer`, and a USB missile launcher, which
+  `usbnet-gw` drives over HTTP on port 3241.
+
 ## One memory for every session
 
 Hindsight runs in Docker on nas01 on port 8888, bound to localhost and the
@@ -116,22 +142,6 @@ into each turn and keeps the conversation every 10 turns, all in one bank.
 A session in one project can recall a decision made in another: today the
 sd-dc session told me the Mac mini's Xcode and Flutter versions and how
 `mac release` signs, none of which was set up in sd-dc.
-
-## What went wrong
-
-- **The Mac mini left the tailnet** and nothing told me. Writing this post,
-  `tailscale status` on it said stopped, and `mac status` from nas01 timed
-  out.
-- **Memory went stale.** Hindsight still recalled that its server ran in
-  Docker on a Mac. It moved to nas01, and nothing retires a fact that stops
-  being true.
-- **Hindsight's tools failed in one session** with "Connection closed",
-  while recall through the prompt hook kept working.
-- **A Mac mini session had no memory at all**: Claude Code there didn't have
-  the plugin installed, so it knew none of the above until it asked sd-dc
-  through its tmux pane.
-- **Desktop FreeCAD** on the MacBook only accepts connections from
-  127.0.0.1, so `3dprint` on nas01 renders headless. I haven't opened it up.
 
 ## Into TeamAICoder
 
