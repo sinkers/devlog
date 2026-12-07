@@ -8,7 +8,7 @@ as ../images/<post>/x.png, so the markdown previews on GitHub too. Every post
 has a hero, which is also its og:image: links to it preview with a picture
 wherever they are pasted.
 
-A post with social/<post>/medium.md also gets /YYYY/MM/DD/<slug>/medium/: the
+Every post gets /YYYY/MM/DD/<slug>/medium/ (from social/<post>/medium.md if present, else generated): the
 Medium version laid out to be copied into Medium's editor in one go (Medium
 takes no new API integrations). It is noindex with its canonical pointing at
 the post, so it never competes with the original.
@@ -85,14 +85,21 @@ def load_posts() -> list[dict]:
         body = body.replace("](../images/", f"]({BASE}/images/")
         path = f"{y}/{mo}/{d}/{slug}/"
         hero = fm.get("hero", "")
-        medium = None
+        # Every post gets a Medium copy at <post>/medium/: from social/<post>/medium.md when there is one
+        # (its own subtitle, tags, opening), otherwise generated from the post itself.
+        # Absolute URLs throughout: pasted into Medium, relative ones break.
         mf = ROOT / "social" / f.stem / "medium.md"
         if mf.exists():
             mfm, mbody = frontmatter(mf.read_text(encoding="utf-8"))
-            # Absolute image URLs: pasted into Medium, relative ones break.
-            mbody = mbody.replace("](../../images/", f"]({SITE}/images/")
+            mbody = mbody.replace("](../../images/", f"]({SITE}/images/").replace(f"]({BASE}/", f"]({SITE}/")
             medium = {**mfm, "html": md(mbody),
                       "hero_url": mfm.get("hero", "").replace("../../images/", f"{SITE}/images/")}
+        else:
+            mbody = body.replace(f"]({BASE}/", f"]({SITE}/")
+            medium = {"title": fm.get("title", ""), "subtitle": fm.get("summary", ""),
+                      "tags": fm.get("tags") or [t for t in [fm.get("project")] if t],
+                      "hero_alt": fm.get("hero_alt", ""), "html": md(mbody),
+                      "hero_url": hero.replace("../images/", f"{SITE}/images/") if hero else ""}
         posts.append({
             **fm,
             "date": datetime(int(y), int(mo), int(d), tzinfo=timezone.utc),

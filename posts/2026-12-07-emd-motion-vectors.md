@@ -5,7 +5,7 @@ repos: [cvkitio/edge]
 canonical: https://sinkers.github.io/devlog/2026/12/07/emd-motion-vectors/
 hero: ../images/2026-12-07-emd-motion-vectors/mv-examples.jpg
 hero_alt: "Two frames from an outdoor camera with motion-vector classes drawn: in the morning a person walking right is covered in green travel cells; at night under IR the frame is covered in random arrows and scattered jitter and sway cells, and nothing travels in the box on a parked car"
-channels: [devlog]
+channels: [devlog, medium]
 summary: "The H.264 motion vectors cameras already compute separate things that travel from things that sway. On one night of outdoor clips, 10 people scored 0.47-0.97 and 46 IR re-detections of parked cars at most 0.28. Keyframes on these cameras carry no scene-change signal. It now runs in shadow on the Pi, and each camera's scene becomes context for the bandits."
 ---
 
